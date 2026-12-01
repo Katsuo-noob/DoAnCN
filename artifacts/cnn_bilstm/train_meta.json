@@ -1,0 +1,21 @@
+{
+  "model_name": "cnn_bilstm",
+  "trained_at": "2026-11-29T21:37:24.089659",
+  "duration_seconds": 4865.0,
+  "config": {
+    "embed_dim": 64,
+    "filters": 128,
+    "kernel_size": 5,
+    "lstm_units": 64,
+    "dropout": 0.4,
+    "learning_rate": 0.001,
+    "batch_size": 64,
+    "epochs": 20
+  },
+  "total_params": 214529,
+  "final_train_acc": 0.9910266399383545,
+  "final_val_acc": 0.9927399754524231,
+  "best_val_loss": 0.06640487909317017,
+  "best_val_acc": 0.9927600026130676,
+  "n_epochs_trained": 20
+}

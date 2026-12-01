@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Logs — SQL Injection Detection{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  {# ===== Header ===== #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="mb-1">
+        <i class="bi bi-journal-text me-2"></i>Lịch sử thao tác Admin
+      </h3>
+      <div class="text-muted small">
+        Tổng cộng <strong>{{ pagination.total }}</strong> bản ghi
+        — Audit trail các thao tác quản trị
+      </div>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Về Dashboard
+    </a>
+  </div>
+
+  {# ===== Bảng logs ===== #}
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      {% if items %}
+        <div class="table-responsive">
+          <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width:60px;">ID</th>
+                <th style="width:170px;">Timestamp</th>
+                <th style="width:130px;">Username</th>
+                <th style="width:160px;">Action</th>
+                <th>Target</th>
+                <th>Detail</th>
+                <th style="width:140px;">Source IP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for log in items %}
+                <tr>
+                  <td class="text-muted small">#{{ log.id }}</td>
+                  <td class="small text-nowrap">
+                    {{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') if log.timestamp else '—' }}
+                  </td>
+                  <td>
+                    <i class="bi bi-person-circle me-1 text-muted"></i>
+                    <strong>{{ log.username }}</strong>
+                  </td>
+                  <td>
+                    {# Badge màu theo loại action #}
+                    {% if log.action == 'LOGIN' %}
+                      <span class="badge bg-success"><i class="bi bi-box-arrow-in-right me-1"></i>{{ log.action }}</span>
+                    {% elif log.action == 'LOGOUT' %}
+                      <span class="badge bg-secondary"><i class="bi bi-box-arrow-right me-1"></i>{{ log.action }}</span>
+                    {% elif log.action == 'BLOCK_IP' %}
+                      <span class="badge bg-danger"><i class="bi bi-ban me-1"></i>{{ log.action }}</span>
+                    {% elif log.action == 'UNBLOCK_IP' %}
+                      <span class="badge bg-success"><i class="bi bi-unlock me-1"></i>{{ log.action }}</span>
+                    {% elif log.action == 'SWITCH_MODEL' %}
+                      <span class="badge bg-primary"><i class="bi bi-arrow-repeat me-1"></i>{{ log.action }}</span>
+                    {% elif log.action == 'CHANGE_SETTING' %}
+                      <span class="badge bg-warning text-dark"><i class="bi bi-sliders me-1"></i>{{ log.action }}</span>
+                    {% else %}
+                      <span class="badge bg-info text-dark">{{ log.action }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="small text-break">
+                    {% if log.target %}
+                      <code class="small">{{ log.target }}</code>
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td class="small text-break" style="max-width:400px;">
+                    {{ log.detail or '—' }}
+                  </td>
+                  <td>
+                    {% if log.source_ip %}
+                      <code class="small">{{ log.source_ip }}</code>
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-journal-x fs-1 d-block mb-2 opacity-50"></i>
+          <p class="mb-0">Chưa có bản ghi nào</p>
+        </div>
+      {% endif %}
+    </div>
+
+    {# ===== Pagination ===== #}
+    {% if pagination.pages > 1 %}
+      <div class="card-footer bg-white">
+        <nav aria-label="Page navigation">
+          <ul class="pagination pagination-sm mb-0 justify-content-center">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              {% set prev_url = url_for('dashboard.admin_logs', page=pagination.prev_num) if pagination.has_prev else '#' %}
+              <a class="page-link" href="{{ prev_url }}">«</a>
+            </li>
+
+            {% set start_page = [1, pagination.page - 3]|max %}
+            {% set end_page   = [pagination.pages, pagination.page + 3]|min %}
+            {% if start_page > 1 %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('dashboard.admin_logs', page=1) }}">1</a>
+              </li>
+              {% if start_page > 2 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+            {% endif %}
+            {% for p in range(start_page, end_page + 1) %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('dashboard.admin_logs', page=p) }}">{{ p }}</a>
+              </li>
+            {% endfor %}
+            {% if end_page < pagination.pages %}
+              {% if end_page < pagination.pages - 1 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('dashboard.admin_logs', page=pagination.pages) }}">{{ pagination.pages }}</a>
+              </li>
+            {% endif %}
+
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              {% set next_url = url_for('dashboard.admin_logs', page=pagination.next_num) if pagination.has_next else '#' %}
+              <a class="page-link" href="{{ next_url }}">»</a>
+            </li>
+          </ul>
+        </nav>
+        <div class="text-center text-muted small mt-2">
+          Trang {{ pagination.page }} / {{ pagination.pages }}
+          — hiển thị {{ items|length }} / {{ pagination.total }} bản ghi
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

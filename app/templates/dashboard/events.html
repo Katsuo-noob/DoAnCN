@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Security Events — SQL Injection Detection{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  {# ===== Header ===== #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="mb-1">
+        <i class="bi bi-list-ul me-2"></i>Security Events
+      </h3>
+      <div class="text-muted small">
+        Tổng cộng <strong>{{ pagination.total }}</strong> sự kiện
+        {% if filters.ip or filters.risk or filters.action or filters.prediction or filters['from'] or filters['to'] %}
+          <span class="badge bg-info text-dark ms-2">Đang lọc</span>
+        {% endif %}
+      </div>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Về Dashboard
+    </a>
+  </div>
+
+  {# ===== Form filter ===== #}
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-white">
+      <span class="fw-semibold"><i class="bi bi-funnel me-1"></i>Bộ lọc</span>
+    </div>
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('security.events') }}" class="row g-3">
+        <div class="col-12 col-md-3">
+          <label class="form-label small mb-1">IP Address</label>
+          <input type="text" class="form-control form-control-sm"
+                 name="ip" value="{{ filters.ip }}" placeholder="vd: 192.168.1.10">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small mb-1">Risk</label>
+          <select class="form-select form-select-sm" name="risk">
+            <option value="">-- Tất cả --</option>
+            {% for r in ['low', 'medium', 'high', 'critical'] %}
+              <option value="{{ r }}" {% if filters.risk == r %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small mb-1">Action</label>
+          <select class="form-select form-select-sm" name="action">
+            <option value="">-- Tất cả --</option>
+            {% for a in ['allow', 'alert', 'block'] %}
+              <option value="{{ a }}" {% if filters.action == a %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small mb-1">Prediction</label>
+          <select class="form-select form-select-sm" name="prediction">
+            <option value="">-- Tất cả --</option>
+            <option value="NORMAL" {% if filters.prediction == 'NORMAL' %}selected{% endif %}>NORMAL</option>
+            <option value="SQL_INJECTION" {% if filters.prediction == 'SQL_INJECTION' %}selected{% endif %}>SQL_INJECTION</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small mb-1">Từ ngày</label>
+          <input type="datetime-local" class="form-control form-control-sm"
+                 name="from" value="{{ filters['from'] }}">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small mb-1">Đến ngày</label>
+          <input type="datetime-local" class="form-control form-control-sm"
+                 name="to" value="{{ filters['to'] }}">
+        </div>
+        <div class="col-12 d-flex gap-2">
+          <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-search me-1"></i>Áp dụng
+          </button>
+          <a href="{{ url_for('security.events') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-x-circle me-1"></i>Xoá lọc
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# ===== Bảng events ===== #}
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      {% if items %}
+        <div class="table-responsive">
+          <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th style="width:60px;">ID</th>
+                <th style="width:160px;">Timestamp</th>
+                <th>Source IP</th>
+                <th>Method</th>
+                <th>Endpoint</th>
+                <th>Prediction</th>
+                <th class="text-end">Confidence</th>
+                <th>Risk</th>
+                <th>Action</th>
+                <th style="width:80px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ev in items %}
+                <tr>
+                  <td class="text-muted">#{{ ev.id }}</td>
+                  <td class="small text-nowrap">
+                    {{ ev.timestamp.strftime('%Y-%m-%d %H:%M:%S') if ev.timestamp else '—' }}
+                  </td>
+                  <td>
+                    <code class="small">{{ ev.source_ip }}</code>
+                  </td>
+                  <td>
+                    <span class="badge bg-secondary">{{ ev.method }}</span>
+                  </td>
+                  <td class="small text-truncate" style="max-width:280px;" title="{{ ev.endpoint }}">
+                    {{ ev.endpoint }}
+                  </td>
+                  <td>
+                    {% if ev.prediction == 'SQL_INJECTION' %}
+                      <span class="badge bg-danger">SQL_INJECTION</span>
+                    {% else %}
+                      <span class="badge bg-success">NORMAL</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end small">
+                    {% if ev.confidence is not none %}
+                      {{ "%.3f"|format(ev.confidence) }}
+                    {% else %}—{% endif %}
+                  </td>
+                  <td>
+                    {% if ev.risk_level == 'critical' %}
+                      <span class="badge bg-danger">critical</span>
+                    {% elif ev.risk_level == 'high' %}
+                      <span class="badge bg-warning text-dark">high</span>
+                    {% elif ev.risk_level == 'medium' %}
+                      <span class="badge bg-info text-dark">medium</span>
+                    {% else %}
+                      <span class="badge bg-success">low</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if ev.action == 'block' %}
+                      <span class="badge bg-danger"><i class="bi bi-ban me-1"></i>block</span>
+                    {% elif ev.action == 'alert' %}
+                      <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i>alert</span>
+                    {% else %}
+                      <span class="badge bg-success"><i class="bi bi-check me-1"></i>allow</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{{ url_for('security.event_detail', event_id=ev.id) }}"
+                       class="btn btn-sm btn-outline-primary" title="Chi tiết">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+          <p class="mb-0">Chưa có sự kiện nào</p>
+          {% if filters.ip or filters.risk or filters.action or filters.prediction or filters['from'] or filters['to'] %}
+            <a href="{{ url_for('security.events') }}" class="btn btn-sm btn-outline-secondary mt-2">
+              Xoá bộ lọc
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    {# ===== Pagination ===== #}
+    {% if pagination.pages > 1 %}
+      <div class="card-footer bg-white">
+        <nav aria-label="Page navigation">
+          <ul class="pagination pagination-sm mb-0 justify-content-center">
+
+            {# Nút Previous #}
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              {% set prev_url = url_for('security.events', page=pagination.prev_num, **filter_args) if pagination.has_prev else '#' %}
+              <a class="page-link" href="{{ prev_url }}">«</a>
+            </li>
+
+            {# Số trang — hiển thị tối đa 7 nút quanh trang hiện tại #}
+            {% set start_page = [1, pagination.page - 3]|max %}
+            {% set end_page   = [pagination.pages, pagination.page + 3]|min %}
+            {% if start_page > 1 %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('security.events', page=1, **filter_args) }}">1</a>
+              </li>
+              {% if start_page > 2 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+            {% endif %}
+            {% for p in range(start_page, end_page + 1) %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('security.events', page=p, **filter_args) }}">{{ p }}</a>
+              </li>
+            {% endfor %}
+            {% if end_page < pagination.pages %}
+              {% if end_page < pagination.pages - 1 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('security.events', page=pagination.pages, **filter_args) }}">{{ pagination.pages }}</a>
+              </li>
+            {% endif %}
+
+            {# Nút Next #}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              {% set next_url = url_for('security.events', page=pagination.next_num, **filter_args) if pagination.has_next else '#' %}
+              <a class="page-link" href="{{ next_url }}">»</a>
+            </li>
+
+          </ul>
+        </nav>
+        <div class="text-center text-muted small mt-2">
+          Trang {{ pagination.page }} / {{ pagination.pages }}
+          — hiển thị {{ items|length }} / {{ pagination.total }} sự kiện
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+New-Item -ItemType File -Force dataset\raw\.gitkeep | Out-Null
+New-Item -ItemType File -Force dataset\processed\.gitkeep | Out-Null
+New-Item -ItemType File -Force reports\figures\.gitkeep | Out-Null
+New-Item -ItemType File -Force reports\metrics\.gitkeep | Out-Null
+New-Item -ItemType File -Force reports\training_history\.gitkeep | Out-Null
+New-Item -ItemType File -Force artifacts\cnn_1d\.gitkeep | Out-Null
+New-Item -ItemType File -Force artifacts\cnn_bilstm\.gitkeep | Out-Null
+Write-Host "✅ .gitkeep OK"

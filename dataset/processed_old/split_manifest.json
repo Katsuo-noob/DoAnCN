@@ -1,0 +1,32 @@
+{
+  "random_seed": 42,
+  "n_total": 33644,
+  "n_groups": 33634,
+  "n_train": 23553,
+  "n_val": 5046,
+  "n_test": 5045,
+  "ratio_actual": {
+    "train": 0.700065390559981,
+    "val": 0.1499821662109143,
+    "test": 0.14995244322910475
+  },
+  "label_counts": {
+    "train": {
+      "0": 15611,
+      "1": 7942
+    },
+    "val": {
+      "0": 3345,
+      "1": 1701
+    },
+    "test": {
+      "0": 3345,
+      "1": 1700
+    }
+  },
+  "sha256": {
+    "train": "8a6c0165026a52cf38fd8b48bf7e07a5bf82041285b145e95cce79e57a36ecfe",
+    "val": "adef8591412cecdd9619f4325d957cb35d2aacde37bc41beb8c77280f724330a",
+    "test": "7033ea96a2816cec4dcc18e3f21ce85b53c272046dcba096db50572f8fa9a03f"
+  }
+}

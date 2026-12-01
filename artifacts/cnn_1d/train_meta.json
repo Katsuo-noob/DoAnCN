@@ -1,0 +1,21 @@
+{
+  "model_name": "cnn_1d",
+  "trained_at": "2026-11-29T20:11:31.107990",
+  "duration_seconds": 1257.9,
+  "config": {
+    "embed_dim": 64,
+    "filters": 128,
+    "kernel_size": 5,
+    "dense_units": 64,
+    "dropout": 0.4,
+    "learning_rate": 0.001,
+    "batch_size": 64,
+    "epochs": 20
+  },
+  "total_params": 197761,
+  "final_train_acc": 0.9937888979911804,
+  "final_val_acc": 0.9944000244140625,
+  "best_val_loss": 0.06018221750855446,
+  "best_val_acc": 0.9945399761199951,
+  "n_epochs_trained": 16
+}

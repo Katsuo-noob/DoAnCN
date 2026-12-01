@@ -1,0 +1,29 @@
+{
+  "parse": {
+    "encoding": "utf-16",
+    "parse_method": "csv_reader",
+    "total_rows": 33761,
+    "bad_rows": 0,
+    "label_counts": {
+      "0": 22305,
+      "1": 11456
+    },
+    "bad_rows_report": "dataset/processed/bad_rows_report.csv"
+  },
+  "clean": {
+    "initial_rows": 33761,
+    "dropped_empty": 4,
+    "dropped_truncated": 14,
+    "dropped_short_noise": 40,
+    "dropped_duplicate": 59,
+    "final_rows": 33644,
+    "label_counts": {
+      "0": 22301,
+      "1": 11343
+    },
+    "label_ratio": {
+      "0": 0.662852217334443,
+      "1": 0.337147782665557
+    }
+  }
+}

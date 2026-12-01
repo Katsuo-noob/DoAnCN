@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — SQL Injection Detection{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  {# ===== Header: tiêu đề + trạng thái mode ===== #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="mb-1">
+        <i class="bi bi-speedometer2 me-2"></i>Dashboard tổng quan
+      </h3>
+      <div class="text-muted small">
+        Hệ thống phát hiện &amp; ngăn chặn SQL Injection bằng Deep Learning
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      {# Badge trạng thái Monitor / Enforce #}
+      {% if monitor_mode %}
+        <span class="badge bg-warning text-dark fs-6" title="Chỉ cảnh báo, không chặn">
+          <i class="bi bi-eye me-1"></i>Monitor Mode
+        </span>
+      {% else %}
+        <span class="badge bg-danger fs-6" title="Chặn request critical">
+          <i class="bi bi-shield-lock me-1"></i>Enforce Mode
+        </span>
+      {% endif %}
+
+      {# Badge model đang active #}
+      <span class="badge bg-primary fs-6" title="Model đang được sử dụng">
+        <i class="bi bi-cpu me-1"></i>{{ active_model }}
+      </span>
+
+      <button id="btn-refresh" type="button" class="btn btn-sm btn-outline-secondary"
+              title="Tải lại số liệu">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </div>
+
+  {# ===== 4 card thống kê ===== #}
+  <div class="row g-3 mb-4">
+
+    {# Card 1: Tổng requests #}
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="card shadow-sm h-100 border-start border-4 border-primary">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small text-uppercase">Tổng Requests</div>
+              <div class="fs-3 fw-bold" id="stat-total-events">
+                {{ "{:,}".format(total_events) }}
+              </div>
+              <div class="small text-muted">
+                24h: <span id="stat-events-24h">—</span>
+              </div>
+            </div>
+            <div class="fs-2 text-primary opacity-50">
+              <i class="bi bi-activity"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Card 2: SQL Injection #}
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="card shadow-sm h-100 border-start border-4 border-danger">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small text-uppercase">SQL Injection</div>
+              <div class="fs-3 fw-bold text-danger" id="stat-total-sqli">
+                {{ "{:,}".format(total_sqli) }}
+              </div>
+              <div class="small text-muted">
+                Critical 24h: <span id="stat-critical-24h" class="text-danger fw-semibold">—</span>
+              </div>
+            </div>
+            <div class="fs-2 text-danger opacity-50">
+              <i class="bi bi-bug"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Card 3: Normal #}
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="card shadow-sm h-100 border-start border-4 border-success">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small text-uppercase">Normal</div>
+              <div class="fs-3 fw-bold text-success" id="stat-total-normal">
+                {{ "{:,}".format(total_normal) }}
+              </div>
+              <div class="small text-muted">
+                Alert: <span id="stat-total-alert">—</span>
+              </div>
+            </div>
+            <div class="fs-2 text-success opacity-50">
+              <i class="bi bi-check-circle"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Card 4: Blocked IPs #}
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="card shadow-sm h-100 border-start border-4 border-dark">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small text-uppercase">Blocked IPs</div>
+              <div class="fs-3 fw-bold text-dark" id="stat-total-blocked">
+                {{ "{:,}".format(total_blocked) }}
+              </div>
+              <div class="small text-muted">
+                Đang active (chưa hết hạn)
+              </div>
+            </div>
+            <div class="fs-2 text-dark opacity-50">
+              <i class="bi bi-ban"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Hàng thông tin model ===== #}
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+          <div>
+            <span class="text-muted small text-uppercase">Active Model</span>
+            <div class="fw-semibold fs-5">{{ active_model }}</div>
+          </div>
+          <div class="vr d-none d-md-block"></div>
+          <div>
+            <span class="text-muted small text-uppercase">Model Accuracy</span>
+            <div class="fw-semibold fs-5 text-success">{{ model_accuracy }}</div>
+          </div>
+          <div class="vr d-none d-md-block"></div>
+          <div>
+            <span class="text-muted small text-uppercase">Chế độ</span>
+            <div class="fw-semibold fs-5">
+              {% if monitor_mode %}Monitor{% else %}Enforce{% endif %}
+            </div>
+          </div>
+          <div class="ms-auto">
+            <a href="{{ url_for('dashboard.settings') }}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-sliders me-1"></i>Cấu hình
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Biểu đồ: Line + Pie ===== #}
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-xl-8">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <span class="fw-semibold">
+            <i class="bi bi-graph-up me-1"></i>Events 7 ngày
+          </span>
+          <span class="badge bg-light text-dark">
+            <span class="d-inline-block rounded-circle me-1"
+                  style="width:10px;height:10px;background:#0d6efd;"></span>Normal
+            <span class="d-inline-block rounded-circle ms-2 me-1"
+                  style="width:10px;height:10px;background:#dc3545;"></span>SQLi
+          </span>
+        </div>
+        <div class="card-body">
+          <div style="position:relative;height:300px;">
+            <canvas id="chart-timeline"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white">
+          <span class="fw-semibold">
+            <i class="bi bi-pie-chart me-1"></i>Risk Distribution
+          </span>
+        </div>
+        <div class="card-body">
+          <div style="position:relative;height:300px;">
+            <canvas id="chart-risk"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Top 5 IP tấn công ===== #}
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <span class="fw-semibold">
+            <i class="bi bi-list-ol me-1"></i>Top 5 IP tấn công
+          </span>
+          <a href="{{ url_for('security.events') }}?prediction=SQL_INJECTION"
+             class="btn btn-sm btn-outline-secondary">
+            Xem tất cả <i class="bi bi-arrow-right-short"></i>
+          </a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th style="width:50px;">#</th>
+                  <th>IP Address</th>
+                  <th class="text-end">Tổng events</th>
+                  <th class="text-end">SQL Injection</th>
+                  <th class="text-end" style="width:120px;">Tỷ lệ</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-top-ips">
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-3">
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    Đang tải...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {# Chart.js CDN + dashboard.js (Bước 4 sẽ hoàn thiện) #}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

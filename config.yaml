@@ -1,0 +1,97 @@
+dataset:
+  sources:
+    - name: "sqliv2"
+      path: "dataset/raw/sqliv2.csv"
+      text_column: "Sentence"
+      label_column: "Label"
+      label_positive: 1
+      label_negative: 0
+      encoding: null
+      csv_kwargs:
+        engine: "python"
+        quoting: 1
+        on_bad_lines: "warn"
+        escapechar: "\\"
+  cleaning:
+    drop_empty: true
+    drop_truncated: true
+    drop_short_noise: true
+    short_len_threshold: 4
+    short_must_contain_any: ["'", "\"", ";", "(", ")", "=", "-"]
+    normalize_unicode:
+      nfkc: true
+      smart_quotes_to_ascii: true
+    dedup_exact: true
+    fuzzy_group_for_split: true
+
+split:
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  random_seed: 42
+  stratify: true
+
+tokenizer:
+  level: "char"
+  max_len: 200
+  vocab_min_freq: 1
+  lowercase: false
+
+training:
+  class_weight: "balanced"
+  callbacks:
+    early_stopping:
+      monitor: "val_loss"
+      patience: 4
+      restore_best_weights: true
+    reduce_lr:
+      monitor: "val_loss"
+      factor: 0.5
+      patience: 2
+      min_lr: 0.00001
+  metrics: ["accuracy", "precision", "recall", "AUC"]
+
+model:
+  active: "cnn_1d"
+  cnn_1d:
+    embed_dim: 64
+    filters: 128
+    kernel_size: 5
+    dense_units: 64
+    dropout: 0.4
+    learning_rate: 0.001
+    batch_size: 64
+    epochs: 20
+  cnn_bilstm:
+    embed_dim: 64
+    filters: 128
+    kernel_size: 5
+    lstm_units: 64
+    dropout: 0.4
+    learning_rate: 0.001
+    batch_size: 64
+    epochs: 20
+
+risk:
+  thresholds:
+    low_max: 0.50
+    medium_max: 0.70
+    high_max: 0.90
+  ip_blocking:
+    critical_events_threshold: 3
+    window_minutes: 5
+    block_duration_minutes: 15
+  monitor_mode_default: true
+  trusted_ips: []
+
+security:
+  max_input_length: 4096
+  max_fields_per_request: 20
+  skip_static_extensions: [".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".woff", ".woff2", ".ttf"]
+  skip_endpoints: ["/health", "/static/*", "/auth/login", "/auth/logout"]
+  auth_field_names: ["password", "passwd", "pass", "secret", "token"]
+  log_input_max_length: 500
+
+app:
+  admin_page_size: 50
+  dashboard_chart_days: 7

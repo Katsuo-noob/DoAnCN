@@ -1,0 +1,32 @@
+/* Dashboard styling */
+body { font-family: system-ui, -apple-system, sans-serif; }
+
+.card-stat {
+  border-left: 4px solid #0d6efd;
+  transition: transform 0.15s ease;
+}
+.card-stat:hover { transform: translateY(-2px); }
+
+.card-stat.danger { border-left-color: #dc3545; }
+.card-stat.success { border-left-color: #198754; }
+.card-stat.warning { border-left-color: #ffc107; }
+.card-stat.info { border-left-color: #0dcaf0; }
+
+.stat-number { font-size: 2rem; font-weight: 700; line-height: 1; }
+.stat-label { font-size: 0.85rem; color: #6c757d; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.badge-risk-low      { background: #d1e7dd; color: #0a3622; }
+.badge-risk-medium   { background: #fff3cd; color: #664d03; }
+.badge-risk-high     { background: #f8d7da; color: #842029; }
+.badge-risk-critical { background: #dc3545; color: white; }
+
+.badge-action-allow { background: #d1e7dd; color: #0a3622; }
+.badge-action-alert { background: #fff3cd; color: #664d03; }
+.badge-action-block { background: #dc3545; color: white; }
+
+.table td { vertical-align: middle; }
+
+.chart-container {
+  position: relative;
+  height: 300px;
+}

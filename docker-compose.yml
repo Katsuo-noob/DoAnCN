@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:15
+    container_name: sqli_postgres
+    environment:
+      POSTGRES_USER: sqluser
+      POSTGRES_PASSWORD: sqlpass
+      POSTGRES_DB: sqlidb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sqluser -d sqlidb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: sqli_web
+    ports:
+      - "8000:5000"
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql://sqluser:sqlpass@db:5432/sqlidb
+      - FLASK_ENV=development
+      - CUDA_VISIBLE_DEVICES=-1  # Tắt GPU để tránh lỗi CUDA trên RTX 5060
+    depends_on:
+      db:
+        condition: service_healthy
+    command: python run.py
+
+volumes:
+  postgres_data:

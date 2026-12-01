@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Cấu hình — SQL Injection Detection{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  {# ===== Header ===== #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="mb-1">
+        <i class="bi bi-sliders me-2"></i>Cấu hình hệ thống
+      </h3>
+      <div class="text-muted small">
+        Thay đổi có hiệu lực ngay sau khi lưu (reset cache tự động phía server)
+      </div>
+    </div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Về Dashboard
+    </a>
+  </div>
+
+  {# Vùng alert chung #}
+  <div id="settings-alert" class="d-none"></div>
+
+  <div class="row g-3">
+
+    {# ============ CỘT TRÁI: Active Model ============ #}
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white">
+          <span class="fw-semibold">
+            <i class="bi bi-cpu me-1"></i>Active Model
+          </span>
+        </div>
+        <div class="card-body">
+          <p class="text-muted small mb-3">
+            Chọn model Deep Learning dùng để suy luận. Đổi model sẽ reset cache
+            và load lại file <code>.keras</code> tương ứng.
+          </p>
+
+          <div class="mb-3">
+            <label for="active-model-select" class="form-label">Model</label>
+            <select class="form-select" id="active-model-select">
+              <option value="cnn_1d"
+                {% if settings.active_model == 'cnn_1d' %}selected{% endif %}>
+                CNN 1D (F1 = 0.9974, 1.64MB)
+              </option>
+              <option value="cnn_bilstm"
+                {% if settings.active_model == 'cnn_bilstm' %}selected{% endif %}>
+                CNN-BiLSTM (F1 = 0.9968, 1.85MB)
+              </option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary w-100" id="btn-switch-model">
+            <i class="bi bi-arrow-repeat me-1"></i>Đổi Model
+          </button>
+
+          <div class="mt-3 small text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            Model hiện tại: <strong>{{ settings.active_model }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ============ CỘT PHẢI: Form cấu hình ============ #}
+    <div class="col-12 col-lg-8">
+      <form id="settings-form" onsubmit="return false;">
+
+        {# --- Card 1: Monitor Mode --- #}
+        <div class="card shadow-sm mb-3">
+          <div class="card-header bg-white">
+            <span class="fw-semibold">
+              <i class="bi bi-eye me-1"></i>Chế độ hoạt động
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="radio" name="monitor_mode"
+                     id="mode-monitor" value="true"
+                     {% if settings.monitor_mode == 'true' %}checked{% endif %}>
+              <label class="form-check-label" for="mode-monitor">
+                <strong>Monitor</strong> — chỉ cảnh báo, không chặn
+                <i class="bi bi-info-circle text-muted ms-1"
+                   title="Request critical vẫn được log + alert nhưng trả 200"></i>
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="monitor_mode"
+                     id="mode-enforce" value="false"
+                     {% if settings.monitor_mode == 'false' %}checked{% endif %}>
+              <label class="form-check-label" for="mode-enforce">
+                <strong>Enforce</strong> — chặn request critical (403)
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {# --- Card 2: Risk thresholds --- #}
+        <div class="card shadow-sm mb-3">
+          <div class="card-header bg-white">
+            <span class="fw-semibold">
+              <i class="bi bi-sliders2 me-1"></i>Ngưỡng Risk
+            </span>
+          </div>
+          <div class="card-body">
+            <p class="text-muted small mb-3">
+              Phân loại mức độ: <code>low ≤ low_max &lt; medium ≤ medium_max &lt;
+              high ≤ high_max &lt; critical</code>. Mỗi giá trị trong khoảng (0, 1).
+            </p>
+
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label for="risk-low-max" class="form-label">
+                  Low Max <span class="text-muted small">(0 - 1)</span>
+                </label>
+                <input type="number" class="form-control setting-input"
+                       id="risk-low-max" data-key="risk_low_max"
+                       step="0.01" min="0.01" max="0.99"
+                       value="{{ settings.risk_low_max or '0.50' }}">
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="risk-medium-max" class="form-label">
+                  Medium Max <span class="text-muted small">(0 - 1)</span>
+                </label>
+                <input type="number" class="form-control setting-input"
+                       id="risk-medium-max" data-key="risk_medium_max"
+                       step="0.01" min="0.01" max="0.99"
+                       value="{{ settings.risk_medium_max or '0.70' }}">
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="risk-high-max" class="form-label">
+                  High Max <span class="text-muted small">(0 - 1)</span>
+                </label>
+                <input type="number" class="form-control setting-input"
+                       id="risk-high-max" data-key="risk_high_max"
+                       step="0.01" min="0.01" max="0.99"
+                       value="{{ settings.risk_high_max or '0.90' }}">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# --- Card 3: Block config --- #}
+        <div class="card shadow-sm mb-3">
+          <div class="card-header bg-white">
+            <span class="fw-semibold">
+              <i class="bi bi-shield-lock me-1"></i>Cấu hình Block tự động
+            </span>
+          </div>
+          <div class="card-body">
+            <p class="text-muted small mb-3">
+              Khi 1 IP có ≥ <strong>threshold</strong> sự kiện critical trong
+              <strong>window</strong> phút → block IP đó trong
+              <strong>duration</strong> phút.
+            </p>
+
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label for="block-threshold" class="form-label">
+                  Threshold <span class="text-muted small">(≥ 1)</span>
+                </label>
+                <input type="number" class="form-control setting-input"
+                       id="block-threshold" data-key="block_threshold"
+                       min="1" max="100"
+                       value="{{ settings.block_threshold or '3' }}">
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="block-window" class="form-label">
+                  Window (phút)
+                </label>
+                <input type="number" class="form-control setting-input"
+                       id="block-window" data-key="block_window_minutes"
+                       min="1" max="1440"
+                       value="{{ settings.block_window_minutes or '5' }}">
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="block-duration" class="form-label">
+                  Duration (phút)
+                </label>
+                <input type="number" class="form-control setting-input"
+                       id="block-duration" data-key="block_duration_minutes"
+                       min="1" max="10080"
+                       value="{{ settings.block_duration_minutes or '15' }}">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# --- Nút Save --- #}
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-success" id="btn-save-settings">
+            <i class="bi bi-check-circle me-1"></i>Lưu tất cả thay đổi
+          </button>
+          <a href="{{ url_for('dashboard.settings') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Huỷ / Tải lại
+          </a>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/events.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Event #{{ event.id }} — Chi tiết{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  {# ===== Header ===== #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="mb-1">
+        <i class="bi bi-file-earmark-text me-2"></i>Chi tiết sự kiện #{{ event.id }}
+      </h3>
+      <div class="text-muted small">
+        {{ event.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC') if event.timestamp else '—' }}
+      </div>
+    </div>
+    <a href="{{ url_for('security.events') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách
+    </a>
+  </div>
+
+  {# ===== Badge tổng quan ===== #}
+  <div class="mb-3 d-flex flex-wrap gap-2">
+    {% if event.prediction == 'SQL_INJECTION' %}
+      <span class="badge bg-danger fs-6">SQL_INJECTION</span>
+    {% else %}
+      <span class="badge bg-success fs-6">NORMAL</span>
+    {% endif %}
+
+    {% if event.risk_level == 'critical' %}
+      <span class="badge bg-danger fs-6">Risk: critical</span>
+    {% elif event.risk_level == 'high' %}
+      <span class="badge bg-warning text-dark fs-6">Risk: high</span>
+    {% elif event.risk_level == 'medium' %}
+      <span class="badge bg-info text-dark fs-6">Risk: medium</span>
+    {% else %}
+      <span class="badge bg-success fs-6">Risk: low</span>
+    {% endif %}
+
+    {% if event.action == 'block' %}
+      <span class="badge bg-danger fs-6"><i class="bi bi-ban me-1"></i>BLOCK</span>
+    {% elif event.action == 'alert' %}
+      <span class="badge bg-warning text-dark fs-6"><i class="bi bi-exclamation-triangle me-1"></i>ALERT</span>
+    {% else %}
+      <span class="badge bg-success fs-6"><i class="bi bi-check me-1"></i>ALLOW</span>
+    {% endif %}
+  </div>
+
+  {# ===== Bảng chi tiết ===== #}
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <table class="table table-bordered mb-0 align-middle">
+        <tbody>
+
+          <tr>
+            <th class="table-light" style="width:220px;">Event ID</th>
+            <td><code>{{ event.id }}</code></td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Timestamp</th>
+            <td>{{ event.timestamp.strftime('%Y-%m-%d %H:%M:%S.%f')[:-3] ~ ' UTC' if event.timestamp else '—' }}</td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Request ID</th>
+            <td><code>{{ event.request_id or '—' }}</code></td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Source IP</th>
+            <td><code>{{ event.source_ip }}</code></td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Method</th>
+            <td><span class="badge bg-secondary">{{ event.method }}</span></td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Endpoint</th>
+            <td><code class="text-break">{{ event.endpoint }}</code></td>
+          </tr>
+
+          <tr>
+            <th class="table-light">User-Agent</th>
+            <td>
+              <small class="text-muted text-break">{{ event.user_agent or '—' }}</small>
+            </td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Input Summary</th>
+            <td>
+              {% if event.input_summary %}
+                <pre class="bg-light p-2 rounded small mb-0 text-break" style="white-space:pre-wrap;max-height:300px;overflow:auto;">{{ event.input_summary }}</pre>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Prediction</th>
+            <td>
+              {% if event.prediction == 'SQL_INJECTION' %}
+                <span class="badge bg-danger">SQL_INJECTION</span>
+              {% else %}
+                <span class="badge bg-success">NORMAL</span>
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Confidence</th>
+            <td>
+              {% if event.confidence is not none %}
+                {{ "%.4f"|format(event.confidence) }}
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Model</th>
+            <td><code>{{ event.model_name or '—' }}</code></td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Inference Time</th>
+            <td>
+              {% if event.inference_time_ms is not none %}
+                {{ "%.2f"|format(event.inference_time_ms) }} ms
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Risk Level</th>
+            <td>
+              {% if event.risk_level == 'critical' %}
+                <span class="badge bg-danger">critical</span>
+              {% elif event.risk_level == 'high' %}
+                <span class="badge bg-warning text-dark">high</span>
+              {% elif event.risk_level == 'medium' %}
+                <span class="badge bg-info text-dark">medium</span>
+              {% else %}
+                <span class="badge bg-success">low</span>
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Action</th>
+            <td>
+              {% if event.action == 'block' %}
+                <span class="badge bg-danger">block</span>
+              {% elif event.action == 'alert' %}
+                <span class="badge bg-warning text-dark">alert</span>
+              {% else %}
+                <span class="badge bg-success">allow</span>
+              {% endif %}
+            </td>
+          </tr>
+
+          <tr>
+            <th class="table-light">Notes</th>
+            <td>
+              {% if event.notes %}
+                <pre class="bg-light p-2 rounded small mb-0 text-break" style="white-space:pre-wrap;">{{ event.notes }}</pre>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+      <a href="{{ url_for('security.events') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách
+      </a>
+      {% if event.source_ip %}
+        <a href="{{ url_for('security.events') }}?ip={{ event.source_ip }}"
+           class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-search me-1"></i>Xem các event cùng IP
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

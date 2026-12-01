@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Blocked IPs — SQL Injection Detection{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  {# ===== Header ===== #}
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h3 class="mb-1">
+        <i class="bi bi-ban me-2"></i>Quản lý Blocked IPs
+      </h3>
+      <div class="text-muted small">
+        Tổng cộng <strong>{{ pagination.total }}</strong> IP trong tab
+        <strong>{{ status_filter }}</strong>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-danger"
+              data-bs-toggle="modal" data-bs-target="#modalBlockIp">
+        <i class="bi bi-plus-circle me-1"></i>Block IP thủ công
+      </button>
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Về Dashboard
+      </a>
+    </div>
+  </div>
+
+  {# ===== Tabs: Active / Removed / Expired ===== #}
+  <ul class="nav nav-tabs mb-3">
+    {% for tab_key, tab_label, tab_icon in [
+        ('active',  'Active',  'shield-check'),
+        ('removed', 'Removed', 'trash'),
+        ('expired', 'Expired', 'clock-history')
+    ] %}
+      <li class="nav-item">
+        <a class="nav-link {% if status_filter == tab_key %}active{% endif %}"
+           href="{{ url_for('security.blocked_ips') }}?status={{ tab_key }}">
+          <i class="bi bi-{{ tab_icon }} me-1"></i>{{ tab_label }}
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {# ===== Bảng IP ===== #}
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      {% if items %}
+        <div class="table-responsive">
+          <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>IP Address</th>
+                <th>Reason</th>
+                <th style="width:160px;">Created</th>
+                <th style="width:160px;">Expires</th>
+                <th style="width:100px;">Status</th>
+                <th style="width:140px;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in items %}
+                <tr>
+                  <td><code class="small">{{ row.ip_address }}</code></td>
+                  <td class="small text-break">{{ row.reason or '—' }}</td>
+                  <td class="small text-nowrap">
+                    {{ row.created_at.strftime('%Y-%m-%d %H:%M:%S') if row.created_at else '—' }}
+                  </td>
+                  <td class="small text-nowrap">
+                    {{ row.expires_at.strftime('%Y-%m-%d %H:%M:%S') if row.expires_at else '—' }}
+                  </td>
+                  <td>
+                    {% if row.status == 'active' %}
+                      <span class="badge bg-danger">active</span>
+                    {% elif row.status == 'removed' %}
+                      <span class="badge bg-secondary">removed</span>
+                    {% elif row.status == 'expired' %}
+                      <span class="badge bg-warning text-dark">expired</span>
+                    {% else %}
+                      <span class="badge bg-light text-dark">{{ row.status }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.status == 'active' %}
+                      <button type="button"
+                              class="btn btn-sm btn-outline-success btn-unblock"
+                              data-ip="{{ row.ip_address }}"
+                              title="Bỏ block IP này">
+                        <i class="bi bi-unlock me-1"></i>Unblock
+                      </button>
+                    {% else %}
+                      <span class="text-muted small">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-shield-check fs-1 d-block mb-2 opacity-50"></i>
+          <p class="mb-0">Không có IP nào trong trạng thái <strong>{{ status_filter }}</strong></p>
+        </div>
+      {% endif %}
+    </div>
+
+    {# ===== Pagination ===== #}
+    {% if pagination.pages > 1 %}
+      <div class="card-footer bg-white">
+        <nav aria-label="Page navigation">
+          <ul class="pagination pagination-sm mb-0 justify-content-center">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              {% set prev_url = url_for('security.blocked_ips', page=pagination.prev_num, status=status_filter) if pagination.has_prev else '#' %}
+              <a class="page-link" href="{{ prev_url }}">«</a>
+            </li>
+
+            {% set start_page = [1, pagination.page - 3]|max %}
+            {% set end_page   = [pagination.pages, pagination.page + 3]|min %}
+            {% if start_page > 1 %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('security.blocked_ips', page=1, status=status_filter) }}">1</a>
+              </li>
+              {% if start_page > 2 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+            {% endif %}
+            {% for p in range(start_page, end_page + 1) %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('security.blocked_ips', page=p, status=status_filter) }}">{{ p }}</a>
+              </li>
+            {% endfor %}
+            {% if end_page < pagination.pages %}
+              {% if end_page < pagination.pages - 1 %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('security.blocked_ips', page=pagination.pages, status=status_filter) }}">{{ pagination.pages }}</a>
+              </li>
+            {% endif %}
+
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              {% set next_url = url_for('security.blocked_ips', page=pagination.next_num, status=status_filter) if pagination.has_next else '#' %}
+              <a class="page-link" href="{{ next_url }}">»</a>
+            </li>
+          </ul>
+        </nav>
+        <div class="text-center text-muted small mt-2">
+          Trang {{ pagination.page }} / {{ pagination.pages }}
+          — hiển thị {{ items|length }} / {{ pagination.total }} IP
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+{# =========================================================
+   MODAL: Block IP thủ công
+   Form gửi AJAX POST /api/block/<ip> (JS Bước 4 xử lý).
+   Hiện tại bấm nút "Block" sẽ KHÔNG làm gì — chờ Bước 4.
+   ========================================================= #}
+<div class="modal fade" id="modalBlockIp" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-shield-slash me-1"></i>Block IP thủ công
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="block-ip-input" class="form-label">IP Address <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="block-ip-input"
+                 placeholder="vd: 192.168.1.100"
+                 pattern="^[0-9a-fA-F.:]+$"
+                 required>
+          <div class="form-text">IPv4 hoặc IPv6. Không nhập domain.</div>
+        </div>
+        <div class="mb-3">
+          <label for="block-minutes-input" class="form-label">Thời gian (phút)</label>
+          <input type="number" class="form-control" id="block-minutes-input"
+                 value="15" min="1" max="10080">
+          <div class="form-text">Tối đa 10080 phút (7 ngày).</div>
+        </div>
+        <div class="mb-3">
+          <label for="block-reason-input" class="form-label">Lý do</label>
+          <input type="text" class="form-control" id="block-reason-input"
+                 maxlength="255" placeholder="vd: Tấn công SQLi liên tục">
+        </div>
+        <div id="block-modal-alert" class="alert alert-danger d-none mb-0 small"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Huỷ</button>
+        <button type="button" class="btn btn-danger" id="btn-block-submit">
+          <i class="bi bi-shield-slash me-1"></i>Block
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/events.js') }}"></script>
+{% endblock %}
